@@ -2,6 +2,7 @@
 set -eu
 
 port="${PORT:-10000}"
+db_pid=""
 
 if [ "${EMBEDDED_DB:-1}" = "1" ]; then
     db_dir="/var/lib/mysql"
@@ -31,8 +32,6 @@ if [ "${EMBEDDED_DB:-1}" = "1" ]; then
         --socket="${db_socket}" \
         --pid-file=/run/mysqld/mysqld.pid &
     db_pid=$!
-    trap 'kill "${db_pid}" 2>/dev/null || true' EXIT INT TERM
-
     attempts=0
     until mariadb-admin --socket="${db_socket}" ping --silent >/dev/null 2>&1; do
         attempts=$((attempts + 1))
@@ -65,4 +64,20 @@ fi
 sed -ri "s/^Listen [0-9]+$/Listen ${port}/" /etc/apache2/ports.conf
 sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${port}>/" /etc/apache2/sites-available/000-default.conf
 
-exec apache2-foreground
+apache2-foreground &
+apache_pid=$!
+trap 'kill "${apache_pid}" 2>/dev/null || true; if [ -n "${db_pid}" ]; then kill "${db_pid}" 2>/dev/null || true; fi' EXIT INT TERM
+
+if [ -n "${INITIAL_ADMIN_PASSWORD:-}" ]; then
+    attempts=0
+    until php /var/www/html/bin/http_smoke.php; do
+        attempts=$((attempts + 1))
+        if [ "${attempts}" -ge 20 ]; then
+            echo 'HTTP smoke check did not pass.' >&2
+            exit 1
+        fi
+        sleep 1
+    done
+fi
+
+wait "${apache_pid}"
