@@ -69,6 +69,7 @@ apache_pid=$!
 trap 'kill "${apache_pid}" 2>/dev/null || true; if [ -n "${db_pid}" ]; then kill "${db_pid}" 2>/dev/null || true; fi' EXIT INT TERM
 
 if [ -n "${INITIAL_ADMIN_PASSWORD:-}" ]; then
+    sleep 1
     attempts=0
     until php /var/www/html/bin/http_smoke.php; do
         attempts=$((attempts + 1))

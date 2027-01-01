@@ -6,6 +6,11 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
+set_exception_handler(static function (Throwable $error): void {
+    fwrite(STDERR, 'HTTP smoke check retry: ' . $error->getMessage() . PHP_EOL);
+    exit(1);
+});
+
 $port = (int)(getenv('PORT') ?: 10000);
 $baseUrl = "http://127.0.0.1:{$port}";
 $password = getenv('INITIAL_ADMIN_PASSWORD');
