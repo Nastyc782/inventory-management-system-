@@ -55,7 +55,7 @@ The project rewrites requests to `public/`; source, SQL, config and uploads stay
 
 ## Render deployment
 
-This repository includes a Docker deployment for Render. Create a Render Web Service from the repository, choose the Docker runtime, and use the default container port `10000`.
+This repository includes a Docker deployment for Render. Create a Render Web Service from the repository, choose the Docker runtime, and use the default container port `10000`. If any external `DB_*` settings are present, the container selects external-database mode unless `EMBEDDED_DB=1` is explicitly set; it fails at startup with a clear message if required settings are incomplete. Set `EMBEDDED_DB=0` to explicitly require the external database. With no `DB_*` settings, bundled MariaDB mode is retained for single-container testing.
 
 Set these environment variables on the Web Service; never commit their values:
 
@@ -66,9 +66,12 @@ DB_DATABASE=inventory_management
 DB_USERNAME=<production database user>
 DB_PASSWORD=<production database password>
 DB_CHARSET=utf8mb4
+EMBEDDED_DB=0
 ```
 
-Import `database/schema.sql` into the production MySQL database before the first login. To create the initial administrator, run `bin/seed_demo.php` once with `INITIAL_ADMIN_PASSWORD` set to a secure password of at least 12 characters. Product images are stored in `storage/uploads/products`; attach a persistent Render disk at `/var/www/html/storage` if uploaded images must survive redeploys.
+Import `database/schema.sql` into the production MySQL database before the first deploy. For initial setup, set `INITIAL_ADMIN_PASSWORD` to a secure value of at least 12 characters in the Render environment. On startup, the container idempotently seeds the initial administrator and assessment products, validates database/authentication readiness, and smoke-tests the login page, dashboard, and static assets. After the first successful startup, remove `INITIAL_ADMIN_PASSWORD` from the service environment and redeploy; the seeded administrator remains in the database. Product images are stored in `storage/uploads/products`; attach a persistent Render disk at `/var/www/html/storage` if uploaded images must survive redeploys.
+
+The bundled MariaDB mode is intended only for controlled single-container testing. If using `EMBEDDED_DB=1`, attach a persistent Render disk at `/var/lib/mysql` as well as a disk for uploads; otherwise database changes are lost when the service is recreated.
 
 ## Initial administrator
 

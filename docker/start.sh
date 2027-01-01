@@ -2,9 +2,18 @@
 set -eu
 
 port="${PORT:-10000}"
+embedded_db="${EMBEDDED_DB:-}"
 db_pid=""
 
-if [ "${EMBEDDED_DB:-1}" = "1" ]; then
+if [ -z "$embedded_db" ]; then
+    if [ -n "${DB_HOST:-}${DB_DATABASE:-}${DB_USERNAME:-}${DB_PASSWORD:-}" ]; then
+        embedded_db="0"
+    else
+        embedded_db="1"
+    fi
+fi
+
+if [ "$embedded_db" = "1" ]; then
     db_dir="/var/lib/mysql"
     db_socket="/run/mysqld/mysqld.sock"
     db_password_file="${db_dir}/.inventory_db_password"
@@ -55,10 +64,21 @@ if [ "${EMBEDDED_DB:-1}" = "1" ]; then
         touch "${db_dir}/.inventory_schema_ready"
     fi
 
-    if [ -n "${INITIAL_ADMIN_PASSWORD:-}" ]; then
-        php /var/www/html/bin/seed_demo.php
-        php /var/www/html/bin/runtime_check.php
-    fi
+elif [ "$embedded_db" = "0" ]; then
+    : "${DB_HOST:?DB_HOST is required when EMBEDDED_DB=0.}"
+    : "${DB_DATABASE:?DB_DATABASE is required when EMBEDDED_DB=0.}"
+    : "${DB_USERNAME:?DB_USERNAME is required when EMBEDDED_DB=0.}"
+    : "${DB_PASSWORD:?DB_PASSWORD is required when EMBEDDED_DB=0.}"
+    export DB_PORT="${DB_PORT:-3306}"
+    export DB_CHARSET="${DB_CHARSET:-utf8mb4}"
+else
+    echo 'EMBEDDED_DB must be either 0 or 1.' >&2
+    exit 1
+fi
+
+if [ -n "${INITIAL_ADMIN_PASSWORD:-}" ]; then
+    php /var/www/html/bin/seed_demo.php
+    php /var/www/html/bin/runtime_check.php
 fi
 
 sed -ri "s/^Listen [0-9]+$/Listen ${port}/" /etc/apache2/ports.conf
