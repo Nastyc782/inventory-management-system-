@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Inventory\Core\Database;
+use Inventory\Core\Auth;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -27,16 +28,13 @@ if ($missingTables) {
     throw new RuntimeException('Missing database tables: ' . implode(', ', $missingTables));
 }
 
-$admin = $db->prepare(
-    'SELECT password_hash FROM users WHERE email = ? AND role = ? AND is_active = 1 LIMIT 1'
-);
-$admin->execute(['demo@quantico.local', 'admin']);
-$passwordHash = $admin->fetchColumn();
 $configuredPassword = getenv('INITIAL_ADMIN_PASSWORD');
-if (!is_string($passwordHash) || !is_string($configuredPassword) || $configuredPassword === ''
-    || !password_verify($configuredPassword, $passwordHash)) {
+if (!is_string($configuredPassword) || $configuredPassword === ''
+    || !Auth::attempt('demo@quantico.local', $configuredPassword)
+    || (Auth::user()['role'] ?? null) !== 'admin') {
     throw new RuntimeException('Configured administrator authentication check failed.');
 }
+Auth::logout();
 
 $counts = [];
 foreach (['users', 'categories', 'products', 'stock_movements'] as $table) {
