@@ -58,6 +58,7 @@ if [ "${EMBEDDED_DB:-1}" = "1" ]; then
 
     if [ -n "${INITIAL_ADMIN_PASSWORD:-}" ]; then
         php /var/www/html/bin/seed_demo.php
+        php /var/www/html/bin/runtime_check.php
     fi
 fi
 
