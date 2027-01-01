@@ -4,6 +4,8 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libonig-dev mariadb-server mariadb-client \
     && docker-php-ext-install pdo_mysql mbstring \
     && a2enmod rewrite headers \
+    && printf 'ServerName localhost\n' > /etc/apache2/conf-available/servername.conf \
+    && a2enconf servername \
     && sed -ri 's/^Listen 80$/Listen 10000/' /etc/apache2/ports.conf \
     && rm -rf /var/lib/apt/lists/*
 
