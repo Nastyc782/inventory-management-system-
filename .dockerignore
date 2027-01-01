@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+config/database.local.php
+storage/logs/*
+storage/uploads/products/*
+!storage/logs/.gitkeep
+!storage/uploads/products/.gitkeep
+tests
