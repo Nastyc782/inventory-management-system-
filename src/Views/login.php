@@ -25,7 +25,7 @@ $isLocalDemo = in_array($requestHost, ['localhost', '127.0.0.1', '[::1]'], true)
     <h1>Welcome back</h1><p class="login-subtitle">Sign in to manage your products and stock.</p>
     <?php foreach ($flashes as $flash): ?><div class="alert alert-<?= e($flash['type'] === 'danger' ? 'danger' : 'success') ?>"><?= e($flash['message']) ?></div><?php endforeach; ?>
     <form method="post" action="">
-      <?= csrf_field() ?><input type="hidden" name="action">
+      <?= csrf_field() ?><input type="hidden" name="action" value="login">
       <label class="form-label" for="email">Email address</label>
       <input class="form-control form-control-lg" id="email" name="email" type="email" autocomplete="username" required maxlength="190" autofocus>
       <label class="form-label mt-3" for="password">Password</label>
