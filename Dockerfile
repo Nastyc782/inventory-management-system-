@@ -1,7 +1,7 @@
 FROM php:8.2-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libonig-dev mariadb-server mariadb-client \
     && docker-php-ext-install pdo_mysql mbstring \
     && a2enmod rewrite headers \
     && sed -ri 's/^Listen 80$/Listen 10000/' /etc/apache2/ports.conf \
